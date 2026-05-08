@@ -1,44 +1,38 @@
 import { create } from 'zustand';
+import { subscribeWithSelector } from 'zustand/middleware';
 
-export type Phase = 'loading' | 'galaxy' | 'planet' | 'project';
-export type PlanetId = 'skill' | 'project' | 'research' | 'terminal' | 'contact' | null;
+export type ActiveSection = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 interface UniverseState {
-  phase: Phase;
-  activePlanet: PlanetId;
-  activeProjectId: string | null;
+  loadingProgress: number;
+  isLoaded: boolean;
+  activeSection: ActiveSection;
+  scrollProgress: number; // 0–1 global
   terminalOpen: boolean;
   assistantOpen: boolean;
-  loadingProgress: number;
-  cameraTarget: [number, number, number];
-  isTransitioning: boolean;
-  
-  setPhase: (phase: Phase) => void;
-  setActivePlanet: (planet: PlanetId) => void;
-  setActiveProject: (id: string | null) => void;
+
+  setLoadingProgress: (p: number) => void;
+  setLoaded: () => void;
+  setActiveSection: (s: ActiveSection) => void;
+  setScrollProgress: (p: number) => void;
   toggleTerminal: () => void;
   toggleAssistant: () => void;
-  setLoadingProgress: (progress: number) => void;
-  setCameraTarget: (target: [number, number, number]) => void;
-  setTransitioning: (val: boolean) => void;
 }
 
-export const useUniverse = create<UniverseState>((set) => ({
-  phase: 'loading',
-  activePlanet: null,
-  activeProjectId: null,
-  terminalOpen: false,
-  assistantOpen: false,
-  loadingProgress: 0,
-  cameraTarget: [0, 0, 0],
-  isTransitioning: false,
+export const useUniverse = create<UniverseState>()(
+  subscribeWithSelector((set) => ({
+    loadingProgress: 0,
+    isLoaded: false,
+    activeSection: 0,
+    scrollProgress: 0,
+    terminalOpen: false,
+    assistantOpen: false,
 
-  setPhase: (phase) => set({ phase }),
-  setActivePlanet: (activePlanet) => set({ activePlanet }),
-  setActiveProject: (activeProjectId) => set({ activeProjectId }),
-  toggleTerminal: () => set((s) => ({ terminalOpen: !s.terminalOpen })),
-  toggleAssistant: () => set((s) => ({ assistantOpen: !s.assistantOpen })),
-  setLoadingProgress: (loadingProgress) => set({ loadingProgress }),
-  setCameraTarget: (cameraTarget) => set({ cameraTarget }),
-  setTransitioning: (isTransitioning) => set({ isTransitioning }),
-}));
+    setLoadingProgress: (loadingProgress) => set({ loadingProgress }),
+    setLoaded: () => set({ isLoaded: true }),
+    setActiveSection: (activeSection) => set({ activeSection }),
+    setScrollProgress: (scrollProgress) => set({ scrollProgress }),
+    toggleTerminal: () => set((s) => ({ terminalOpen: !s.terminalOpen })),
+    toggleAssistant: () => set((s) => ({ assistantOpen: !s.assistantOpen })),
+  }))
+);

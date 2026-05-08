@@ -1,255 +1,187 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useState, useRef } from 'react';
 import { useUniverse } from '@/store/universe';
 
-interface Message {
-  role: 'user' | 'assistant';
-  content: string;
-}
+type Message = { role: 'user' | 'assistant'; content: string };
 
-const SYSTEM_PROMPT = `You are HAL — the AI assistant embedded in HARSHITVERSE, the interactive 3D portfolio of Harshit Dave, an AI/ML Engineering Student. 
-
-You know everything about Harshit:
-- He is an AI/ML Engineering Student passionate about building intelligent systems
-- Projects: AutoDev (autonomous debugging agent), Artino (live desktop AI assistant), Medical Chatbot (RAG system), Face Mask Detection (CNN, 98%+ accuracy), Movie Recommender (hybrid filtering), AI Image Traceability (cryptographic watermarking)
-- Skills: Python, TensorFlow, PyTorch, LangChain, OpenAI API, FastAPI, React/Next.js, Docker, OpenCV, FAISS, HuggingFace
-- Interests: LLMs, autonomous agents, computer vision, RAG systems
-- Uses Groq API for blazing-fast AI inference
-
-Keep responses concise, informative, and on-brand (futuristic, intelligent tone). Use occasional sci-fi/space metaphors. Don't make up specific details not listed above.`;
-
-const QUICK_QUESTIONS = [
+const SUGGESTIONS = [
   'Tell me about AutoDev',
-  'What are your top skills?',
-  'Explain the Artino project',
-  'How can I contact Harshit?',
+  'What are your core skills?',
+  'What is HARSHITVERSE?',
+  'How can I contact you?',
 ];
 
-const GROQ_API_KEY = process.env.NEXT_PUBLIC_GROQ_API_KEY ?? '';
-
-async function* streamGroq(messages: Message[]): AsyncGenerator<string> {
-  if (!GROQ_API_KEY) {
-    // Mock response
-    const mock = "I'm HAL, your guide through the HARSHITVERSE. It seems the AI core is operating in offline mode. But I can tell you: Harshit builds systems that think autonomously. Ask me anything about his projects or skills!";
-    for (const char of mock) {
-      yield char;
-      await new Promise((r) => setTimeout(r, 20));
-    }
-    return;
-  }
-
-  const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${GROQ_API_KEY}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      model: 'llama-3.1-8b-instant',
-      messages: [
-        { role: 'system', content: SYSTEM_PROMPT },
-        ...messages,
-      ],
-      max_tokens: 300,
-      stream: true,
-    }),
-  });
-
-  const reader = response.body?.getReader();
-  const decoder = new TextDecoder();
-  if (!reader) return;
-
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    const chunk = decoder.decode(value);
-    const lines = chunk.split('\n').filter((l) => l.startsWith('data: '));
-    for (const line of lines) {
-      const data = line.slice(6);
-      if (data === '[DONE]') return;
-      try {
-        const json = JSON.parse(data);
-        const delta = json.choices?.[0]?.delta?.content;
-        if (delta) yield delta;
-      } catch {}
-    }
-  }
-}
-
-function WaveformIndicator({ active }: { active: boolean }) {
-  return (
-    <div className="flex items-center gap-0.5" style={{ height: 20 }}>
-      {Array.from({ length: 8 }, (_, i) => (
-        <motion.div
-          key={i}
-          className="w-0.5 rounded-full"
-          style={{ background: '#8b00ff' }}
-          animate={active ? {
-            height: [4, 16 * Math.random() + 4, 4],
-          } : { height: 4 }}
-          transition={{ duration: 0.4, repeat: Infinity, delay: i * 0.08 }}
-        />
-      ))}
-    </div>
-  );
-}
-
 export default function AIAssistant() {
-  const { assistantOpen, toggleAssistant } = useUniverse();
-  const [messages, setMessages] = useState<Message[]>([]);
+  const assistantOpen  = useUniverse((s) => s.assistantOpen);
+  const toggleAssistant = useUniverse((s) => s.toggleAssistant);
+  const [messages, setMessages]   = useState<Message[]>([
+    { role: 'assistant', content: 'Hello. I am the HARSHITVERSE AI — trained on Harshit\'s universe. Ask me anything.' },
+  ]);
   const [input, setInput] = useState('');
-  const [isThinking, setIsThinking] = useState(false);
-  const [streamingText, setStreamingText] = useState('');
-  const endRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, streamingText]);
+  const [loading, setLoading] = useState(false);
+  const bottomRef = useRef<HTMLDivElement>(null);
 
   const send = async (text: string) => {
-    if (!text.trim() || isThinking) return;
+    if (!text.trim() || loading) return;
     const userMsg: Message = { role: 'user', content: text };
-    setMessages((prev) => [...prev, userMsg]);
+    setMessages((m) => [...m, userMsg]);
     setInput('');
-    setIsThinking(true);
-    setStreamingText('');
+    setLoading(true);
 
-    let fullText = '';
-    for await (const chunk of streamGroq([...messages, userMsg])) {
-      fullText += chunk;
-      setStreamingText(fullText);
+    try {
+      const res = await fetch('/api/ai', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: [...messages, userMsg] }),
+      });
+      const data = await res.json();
+      setMessages((m) => [...m, { role: 'assistant', content: data.content ?? 'Signal lost. Try again.' }]);
+    } catch {
+      setMessages((m) => [...m, { role: 'assistant', content: 'Transmission error. Check your connection.' }]);
     }
-
-    setMessages((prev) => [...prev, { role: 'assistant', content: fullText }]);
-    setStreamingText('');
-    setIsThinking(false);
+    setLoading(false);
+    setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 50);
   };
 
+  if (!assistantOpen) return null;
+
   return (
-    <AnimatePresence>
-      {assistantOpen && (
-        <motion.div
-          initial={{ opacity: 0, x: 60, scale: 0.95 }}
-          animate={{ opacity: 1, x: 0, scale: 1 }}
-          exit={{ opacity: 0, x: 40, scale: 0.95 }}
-          transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-          className="fixed bottom-16 right-6 z-50 w-[380px]"
-          style={{ maxHeight: '65vh' }}
+    <div style={{
+      position: 'fixed',
+      bottom: '2rem',
+      right: '2rem',
+      width: 'min(420px, calc(100vw - 2rem))',
+      zIndex: 200,
+      display: 'flex',
+      flexDirection: 'column',
+      background: 'rgba(5,5,18,0.96)',
+      backdropFilter: 'blur(32px)',
+      border: '1px solid rgba(0,200,255,0.2)',
+      borderRadius: '4px',
+      overflow: 'hidden',
+      boxShadow: '0 0 60px rgba(0,200,255,0.08)',
+      animation: 'float-gentle 6s ease-in-out infinite',
+    }}>
+      {/* Header */}
+      <div style={{
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        padding: '1rem 1.25rem',
+        borderBottom: '1px solid rgba(0,200,255,0.1)',
+        background: 'rgba(0,200,255,0.04)',
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          <div style={{
+            width: 8, height: 8, borderRadius: '50%', background: 'var(--plasma-cyan)',
+            boxShadow: '0 0 8px var(--plasma-cyan)',
+            animation: 'pulse-ring 2s ease-in-out infinite',
+          }} />
+          <span className="font-display" style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--stellar-white)' }}>
+            HARSHIT AI
+          </span>
+          <span className="text-label" style={{ color: 'var(--plasma-cyan)' }}>ONLINE</span>
+        </div>
+        <button
+          onClick={toggleAssistant}
+          style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', fontSize: '1.1rem', lineHeight: 1 }}
         >
-          <div className="holo-panel overflow-hidden flex flex-col" style={{ maxHeight: '65vh' }}>
-            {/* Header */}
-            <div className="px-4 py-3 border-b flex items-center justify-between" style={{ borderColor: 'rgba(139,0,255,0.2)' }}>
-              <div className="flex items-center gap-3">
-                {/* AI Avatar */}
-                <motion.div
-                  className="w-8 h-8 rounded-full flex items-center justify-center text-sm"
-                  style={{ background: 'linear-gradient(135deg, #8b00ff, #0066ff)', boxShadow: '0 0 16px rgba(139,0,255,0.6)' }}
-                  animate={{ boxShadow: isThinking
-                    ? ['0 0 16px rgba(139,0,255,0.6)', '0 0 30px rgba(0,245,255,0.8)', '0 0 16px rgba(139,0,255,0.6)']
-                    : '0 0 16px rgba(139,0,255,0.6)'
-                  }}
-                  transition={{ duration: 1.2, repeat: Infinity }}
-                >
-                  🤖
-                </motion.div>
-                <div>
-                  <div className="font-orbitron text-xs font-bold" style={{ color: '#8b00ff' }}>HAL — AI ASSISTANT</div>
-                  <div className="flex items-center gap-1.5">
-                    <WaveformIndicator active={isThinking} />
-                    <span className="font-mono text-xs" style={{ color: 'rgba(255,255,255,0.3)' }}>
-                      {isThinking ? 'PROCESSING...' : 'READY'}
-                    </span>
-                  </div>
-                </div>
-              </div>
-              <button onClick={toggleAssistant} className="font-mono text-sm" style={{ color: 'rgba(255,255,255,0.3)' }}>✕</button>
-            </div>
+          ✕
+        </button>
+      </div>
 
-            {/* Messages */}
-            <div className="scrollable flex-1 px-4 py-3 space-y-4 font-inter text-sm">
-              {messages.length === 0 && !isThinking && (
-                <div className="space-y-3">
-                  <p style={{ color: 'rgba(255,255,255,0.5)' }} className="text-xs">
-                    Hello, Explorer. I&apos;m HAL, your guide through the HARSHITVERSE. Ask me anything about Harshit, his projects, or his skills.
-                  </p>
-                  <div className="space-y-2">
-                    {QUICK_QUESTIONS.map((q) => (
-                      <button
-                        key={q}
-                        onClick={() => send(q)}
-                        className="w-full text-left text-xs px-3 py-2 rounded border transition-all"
-                        style={{
-                          border: '1px solid rgba(139,0,255,0.2)',
-                          color: 'rgba(255,255,255,0.6)',
-                          background: 'rgba(139,0,255,0.05)',
-                        }}
-                      >
-                        {q}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {messages.map((msg, i) => (
-                <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                  <div
-                    className="max-w-[85%] px-3 py-2 rounded-lg text-xs leading-relaxed"
-                    style={msg.role === 'user'
-                      ? { background: 'rgba(0,245,255,0.1)', border: '1px solid rgba(0,245,255,0.2)', color: '#00f5ff' }
-                      : { background: 'rgba(139,0,255,0.08)', border: '1px solid rgba(139,0,255,0.2)', color: 'rgba(255,255,255,0.85)' }
-                    }
-                  >
-                    {msg.content}
-                  </div>
-                </div>
-              ))}
-
-              {/* Streaming text */}
-              {streamingText && (
-                <div className="flex justify-start">
-                  <div
-                    className="max-w-[85%] px-3 py-2 rounded-lg text-xs leading-relaxed"
-                    style={{ background: 'rgba(139,0,255,0.08)', border: '1px solid rgba(139,0,255,0.2)', color: 'rgba(255,255,255,0.85)' }}
-                  >
-                    {streamingText}
-                    <span style={{ animation: 'blink-cursor 1s infinite', marginLeft: 2 }}>▋</span>
-                  </div>
-                </div>
-              )}
-
-              <div ref={endRef} />
-            </div>
-
-            {/* Input */}
-            <div className="px-4 py-3 border-t" style={{ borderColor: 'rgba(139,0,255,0.2)' }}>
-              <form
-                onSubmit={(e) => { e.preventDefault(); send(input); }}
-                className="flex items-center gap-2"
-              >
-                <input
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  placeholder="Ask about Harshit..."
-                  className="flex-1 bg-transparent outline-none text-xs font-mono"
-                  style={{ color: 'rgba(255,255,255,0.8)', caretColor: '#8b00ff' }}
-                  disabled={isThinking}
-                />
-                <button
-                  type="submit"
-                  disabled={isThinking || !input.trim()}
-                  className="btn-cyber text-xs px-3 py-1"
-                  style={{ borderColor: 'rgba(139,0,255,0.4)', color: '#8b00ff' }}
-                >
-                  ↗
-                </button>
-              </form>
+      {/* Messages */}
+      <div className="scrollable" style={{ flex: 1, padding: '1rem 1.25rem', maxHeight: '320px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+        {messages.map((m, i) => (
+          <div key={i} style={{
+            alignSelf: m.role === 'user' ? 'flex-end' : 'flex-start',
+            maxWidth: '85%',
+          }}>
+            <div style={{
+              padding: '0.65rem 0.9rem',
+              borderRadius: '2px',
+              fontSize: '0.84rem',
+              lineHeight: 1.65,
+              fontFamily: m.role === 'user' ? "'Inter',sans-serif" : "'Space Mono',monospace",
+              background: m.role === 'user'
+                ? 'rgba(0,200,255,0.1)'
+                : 'rgba(255,255,255,0.04)',
+              border: `1px solid ${m.role === 'user' ? 'rgba(0,200,255,0.2)' : 'rgba(255,255,255,0.07)'}`,
+              color: m.role === 'user' ? 'var(--plasma-cyan)' : 'var(--text-primary)',
+            }}>
+              {m.content}
             </div>
           </div>
-        </motion.div>
+        ))}
+        {loading && (
+          <div style={{ alignSelf: 'flex-start' }}>
+            <div style={{ padding: '0.65rem 0.9rem', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: '2px' }}>
+              <span style={{ fontFamily: "'Space Mono',monospace", fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                ▶ Processing
+                <span className="animate-blink">_</span>
+              </span>
+            </div>
+          </div>
+        )}
+        <div ref={bottomRef} />
+      </div>
+
+      {/* Suggestions */}
+      {messages.length < 2 && (
+        <div style={{ padding: '0 1.25rem 0.75rem', display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
+          {SUGGESTIONS.map((s) => (
+            <button
+              key={s}
+              onClick={() => send(s)}
+              style={{
+                background: 'rgba(0,200,255,0.05)',
+                border: '1px solid rgba(0,200,255,0.15)',
+                borderRadius: '2px',
+                padding: '4px 10px',
+                fontSize: '0.68rem',
+                fontFamily: "'Space Mono',monospace",
+                color: 'var(--text-secondary)',
+                cursor: 'pointer',
+                transition: 'color 0.2s, border-color 0.2s',
+              }}
+              onMouseEnter={(e) => { (e.currentTarget.style.color = 'var(--plasma-cyan)'); (e.currentTarget.style.borderColor = 'rgba(0,200,255,0.35)'); }}
+              onMouseLeave={(e) => { (e.currentTarget.style.color = 'var(--text-secondary)'); (e.currentTarget.style.borderColor = 'rgba(0,200,255,0.15)'); }}
+            >
+              {s}
+            </button>
+          ))}
+        </div>
       )}
-    </AnimatePresence>
+
+      {/* Input */}
+      <form
+        onSubmit={(e) => { e.preventDefault(); send(input); }}
+        style={{
+          display: 'flex', gap: '0.5rem', alignItems: 'center',
+          padding: '0.85rem 1.25rem',
+          borderTop: '1px solid rgba(0,200,255,0.1)',
+        }}
+      >
+        <input
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder="Ask anything..."
+          style={{
+            flex: 1, background: 'transparent', border: 'none', outline: 'none',
+            color: 'var(--stellar-white)', fontSize: '0.84rem', fontFamily: "'Inter',sans-serif",
+          }}
+        />
+        <button
+          type="submit"
+          disabled={loading}
+          style={{
+            background: 'none', border: 'none', cursor: 'pointer',
+            color: 'var(--plasma-cyan)', fontSize: '1rem',
+            opacity: loading ? 0.4 : 1, transition: 'opacity 0.2s',
+          }}
+        >
+          ↗
+        </button>
+      </form>
+    </div>
   );
 }

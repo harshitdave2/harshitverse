@@ -1,68 +1,62 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 
-export default function CustomCursor() {
-  const dotRef = useRef<HTMLDivElement>(null);
-  const ringRef = useRef<HTMLDivElement>(null);
-
+export default function Cursor() {
   useEffect(() => {
-    let mouseX = 0, mouseY = 0;
-    let ringX = 0, ringY = 0;
-    let animId: number;
+    const dot  = document.getElementById('cursor-dot');
+    const ring = document.getElementById('cursor-ring');
+    if (!dot || !ring) return;
+
+    let raf: number;
+    let rx = 0, ry = 0; // ring (lagged)
+    let mx = 0, my = 0; // mouse (instant)
 
     const onMove = (e: MouseEvent) => {
-      mouseX = e.clientX;
-      mouseY = e.clientY;
+      mx = e.clientX;
+      my = e.clientY;
+      dot.style.left = mx + 'px';
+      dot.style.top  = my + 'px';
     };
 
-    const animate = () => {
-      ringX += (mouseX - ringX) * 0.12;
-      ringY += (mouseY - ringY) * 0.12;
-
-      if (dotRef.current) {
-        dotRef.current.style.transform = `translate(${mouseX - 4}px, ${mouseY - 4}px)`;
-      }
-      if (ringRef.current) {
-        ringRef.current.style.transform = `translate(${ringX - 18}px, ${ringY - 18}px)`;
-      }
-      animId = requestAnimationFrame(animate);
+    const tick = () => {
+      rx += (mx - rx) * 0.12;
+      ry += (my - ry) * 0.12;
+      ring.style.left = rx + 'px';
+      ring.style.top  = ry + 'px';
+      raf = requestAnimationFrame(tick);
     };
 
-    const onEnter = () => {
-      if (ringRef.current) {
-        ringRef.current.style.width = '56px';
-        ringRef.current.style.height = '56px';
-        ringRef.current.style.borderColor = 'rgba(0,245,255,0.9)';
-        ringRef.current.style.transition = 'width 0.2s ease, height 0.2s ease, border-color 0.2s ease';
-      }
-    };
+    const addHover = () => document.body.classList.add('hovering');
+    const rmHover  = () => document.body.classList.remove('hovering');
 
-    const onLeave = () => {
-      if (ringRef.current) {
-        ringRef.current.style.width = '36px';
-        ringRef.current.style.height = '36px';
-        ringRef.current.style.borderColor = 'rgba(0,245,255,0.6)';
-      }
-    };
-
-    window.addEventListener('mousemove', onMove);
-    document.querySelectorAll('button, a, [data-cursor]').forEach(el => {
-      el.addEventListener('mouseenter', onEnter);
-      el.addEventListener('mouseleave', onLeave);
+    document.addEventListener('mousemove', onMove, { passive: true });
+    document.querySelectorAll('a,button,[role=button]').forEach((el) => {
+      el.addEventListener('mouseenter', addHover);
+      el.addEventListener('mouseleave', rmHover);
     });
+    raf = requestAnimationFrame(tick);
 
-    animId = requestAnimationFrame(animate);
+    // Re-attach hover listeners when DOM changes
+    const observer = new MutationObserver(() => {
+      document.querySelectorAll('a,button,[role=button]').forEach((el) => {
+        el.addEventListener('mouseenter', addHover);
+        el.addEventListener('mouseleave', rmHover);
+      });
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+
     return () => {
-      window.removeEventListener('mousemove', onMove);
-      cancelAnimationFrame(animId);
+      cancelAnimationFrame(raf);
+      document.removeEventListener('mousemove', onMove);
+      observer.disconnect();
     };
   }, []);
 
   return (
     <>
-      <div ref={dotRef} className="cursor-dot" style={{ position: 'fixed', top: 0, left: 0, zIndex: 99999, pointerEvents: 'none' }} />
-      <div ref={ringRef} className="cursor-ring" style={{ position: 'fixed', top: 0, left: 0, zIndex: 99998, pointerEvents: 'none' }} />
+      <div id="cursor-dot" aria-hidden="true" />
+      <div id="cursor-ring" aria-hidden="true" />
     </>
   );
 }
