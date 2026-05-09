@@ -113,7 +113,6 @@ export default function ContactSection() {
               {[
                 { label: 'GitHub', url: profile.github },
                 { label: 'LinkedIn', url: profile.linkedin },
-                { label: 'Twitter', url: profile.twitter },
               ].map((s) => (
                 <a
                   key={s.label}
