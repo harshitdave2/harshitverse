@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { scrollToSectionId } from '@/data/sections';
 
 export default function HeroSection() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -121,7 +122,7 @@ export default function HeroSection() {
             <path d="M7 1v12M1 7l6 6 6-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
           </svg>
         </button>
-        <button className="btn-ghost">
+        <button className="btn-ghost" onClick={() => scrollToSectionId('section-projects')}>
           View Projects
         </button>
       </div>

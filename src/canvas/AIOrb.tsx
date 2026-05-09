@@ -5,16 +5,15 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useUniverse } from '@/store/universe';
 
-// Energy states per section: [energy 0-1, colorTemp 0=cold/1=warm]
+// Energy states per section — 7 entries matching real sections
 const ORB_STATES = [
-  { energy: 0.0, colorTemp: 0.0 }, // 0 Hero — dormant
-  { energy: 0.3, colorTemp: 0.0 }, // 1 AI Core — awakening
+  { energy: 0.0,  colorTemp: 0.0 }, // 0 Hero — dormant reveal
+  { energy: 0.35, colorTemp: 0.0 }, // 1 AI Core — awakening
   { energy: 0.55, colorTemp: 0.2 }, // 2 Skills
-  { energy: 0.85, colorTemp: 0.3 }, // 3 Projects — fully active
-  { energy: 0.7, colorTemp: 0.5 },  // 4 Research
-  { energy: 0.2, colorTemp: 0.0 },  // 5 Terminal — minimal
-  { energy: 0.6, colorTemp: 0.6 },  // 6 AI Chat — communication mode
-  { energy: 0.9, colorTemp: 0.8 },  // 7 Contact — max
+  { energy: 0.80, colorTemp: 0.3 }, // 3 Projects — active
+  { energy: 0.65, colorTemp: 0.5 }, // 4 Research — warm
+  { energy: 0.15, colorTemp: 0.0 }, // 5 Terminal — minimal, dark
+  { energy: 0.70, colorTemp: 0.7 }, // 6 Contact — communication
 ];
 
 export default function AIOrb() {

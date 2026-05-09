@@ -2,17 +2,16 @@ export const profile = {
   name: 'Harshit Dave',
   title: 'AI/ML Engineering Student',
   tagline: 'Building the future, one neural network at a time.',
-  bio: `I'm Harshit Dave, an AI/ML Engineering Student passionate about building systems that think, see, and reason. From autonomous debugging agents to live desktop AI assistants, I engineer intelligent systems that push boundaries. Currently exploring the intersection of large language models, computer vision, and autonomous agents.`,
-  location: 'India',
-  email: 'harshit.dave@example.com',
-  github: 'https://github.com/harshitdave',
-  linkedin: 'https://linkedin.com/in/harshitdave',
-  twitter: 'https://twitter.com/harshitdave',
+  bio: `Harshit Dave is an AI/ML engineering student at JIET focused on building intelligent digital systems that can think, reason, automate, and evolve. His work explores the intersection of AI agents, machine learning, computer vision, and immersive software experiences. From autonomous debugging systems to AI-powered assistants, he is driven by the vision of creating futuristic technology that feels intelligent, interactive, and human-centered. Currently exploring advanced AI systems, agentic workflows, and next-generation interactive experiences.`,
+  location: 'JodhpurIndia',
+  email: 'daveharshit787@gmail.com',
+  github: 'https://github.com/harshitdave2',
+  linkedin: 'https://www.linkedin.com/in/harshit-dave29/',
   resume: '/resume.pdf',
   education: {
     degree: 'B.Tech in Computer Science (AI/ML Specialization)',
-    institution: 'Your University',
-    year: '2022–2026',
+    institution: 'Jodhpur Institute of Engineering and Technology, Jodhpur',
+    year: '2023–2027',
   },
   stats: [
     { label: 'Projects Built', value: '10+' },
@@ -22,40 +21,134 @@ export const profile = {
   ],
   terminalResponses: {
     about: `
-╔══════════════════════════════════════╗
-║         HARSHIT DAVE — PROFILE       ║
-╚══════════════════════════════════════╝
+╔══════════════════════════════════════════════════════╗
+║               HARSHIT DAVE — AI PROFILE              ║
+╚══════════════════════════════════════════════════════╝
 
-Name     : Harshit Dave
-Role     : AI/ML Engineering Student
-Location : India
-Focus    : LLMs · Computer Vision · Agents
+> Identity Initialized...
 
-I build AI systems that think autonomously.
-Currently obsessed with: LangChain, RAG, and
-making machines that debug themselves.
+Name        : Harshit Dave
+Role        : AI/ML Engineering Student
+Institute   : JIET, Jodhpur, India
+Speciality  : Autonomous AI Systems & Agents
+Focus Areas : LLMs · Computer Vision · AI Agents
+Mission     : Building intelligent systems that
+               can think, reason, see, and evolve.
+
+────────────────────────────────────────────────────────
+
+I’m passionate about designing futuristic AI systems
+that go beyond simple automation.
+
+My work focuses on:
+• Autonomous AI agents
+• RAG pipelines & LLM architectures
+• Computer Vision systems
+• AI-powered debugging workflows
+• Interactive AI experiences
+
+Currently exploring:
+LangChain · Multi-Agent Systems · Generative AI ·
+Neural Interfaces · Intelligent Automation
+
+────────────────────────────────────────────────────────
+
+Status : ONLINE
+Mindset: "Build systems that feel alive."
     `,
+
     skills: `
-╔══════════════════════════════════════╗
-║           TECHNICAL SKILLS           ║
-╚══════════════════════════════════════╝
+╔══════════════════════════════════════════════════════╗
+║                 TECHNICAL ARSENAL                    ║
+╚══════════════════════════════════════════════════════╝
 
-[LANGUAGES]  Python · TypeScript · Java · C++
-[AI/ML]      TensorFlow · PyTorch · LangChain
-             Transformers · OpenAI · HuggingFace
-[FRAMEWORKS] FastAPI · Next.js · React · Flask
-[TOOLS]      Docker · Git · FAISS · OpenCV
+[ PROGRAMMING ]
+▸ Python
+▸ TypeScript
+▸ JavaScript
+▸ C/C++
+▸ SQL
+
+────────────────────────────────────────────────────────
+
+[ AI / MACHINE LEARNING ]
+▸ TensorFlow
+▸ Scikit-Learn
+▸ OpenAI APIs
+▸ LangChain
+▸ HuggingFace Transformers
+▸ NLP & Computer Vision
+▸ RAG Architectures
+▸ Model Evaluation & Fine-Tuning
+
+────────────────────────────────────────────────────────
+
+[ FRAMEWORKS & DEVELOPMENT ]
+▸ Next.js
+▸ React
+▸ FastAPI
+▸ Flask
+▸ Streamlit
+
+────────────────────────────────────────────────────────
+
+[ TOOLS & SYSTEMS ]
+▸ Git & GitHub
+▸ Docker
+▸ OpenCV
+▸ FAISS
+▸ BeautifulSoup
+▸ Linux Environment
+▸ VS Code
+▸ REST APIs
+
+────────────────────────────────────────────────────────
+
+[ CURRENT OBSESSIONS ]
+▸ Autonomous AI Agents
+▸ AI System Design
+▸ Generative AI
+▸ Multi-Agent Workflows
+▸ Intelligent Interfaces
+
+System capability level: EVOLVING...
     `,
+
     contact: `
-╔══════════════════════════════════════╗
-║            CONTACT GATEWAY           ║
-╚══════════════════════════════════════╝
+╔══════════════════════════════════════════════════════╗
+║                 CONTACT GATEWAY                      ║
+╚══════════════════════════════════════════════════════╝
 
-📧 harshit.dave@example.com
-🐙 github.com/harshitdave
-💼 linkedin.com/in/harshitdave
+[ COMMUNICATION CHANNELS ]
 
-Transmitting signal... ready for connection.
+📧 Email
+harshit.dave@example.com
+
+🐙 GitHub
+github.com/harshitdave2
+
+💼 LinkedIn
+linkedin.com/in/harshit-dave29
+
+────────────────────────────────────────────────────────
+
+> Signal strength: STABLE
+> Connection protocol: OPEN
+> Collaboration status: AVAILABLE
+
+Whether it's:
+• AI systems
+• futuristic products
+• research ideas
+• hackathons
+• collaborations
+
+I'm always interested in building something insane.
+
+────────────────────────────────────────────────────────
+
+TRANSMISSION READY...
+Awaiting incoming connection.
     `,
   },
 };

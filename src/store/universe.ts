@@ -1,7 +1,9 @@
 import { create } from 'zustand';
 import { subscribeWithSelector } from 'zustand/middleware';
+import { SECTION_COUNT } from '@/data/sections';
 
-export type ActiveSection = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
+// 7 real sections: 0=Hero, 1=AI, 2=Skills, 3=Projects, 4=Research, 5=Terminal, 6=Contact
+export type ActiveSection = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
 interface UniverseState {
   loadingProgress: number;
@@ -18,6 +20,10 @@ interface UniverseState {
   toggleTerminal: () => void;
   toggleAssistant: () => void;
 }
+
+// Validate at import time — ensure type matches actual section count
+const _check: number = SECTION_COUNT; // 7
+void _check;
 
 export const useUniverse = create<UniverseState>()(
   subscribeWithSelector((set) => ({

@@ -54,8 +54,7 @@ export default function Home() {
         style={{
           position: 'relative',
           zIndex: 10,
-          // Each section is ~100vh; 8 sections
-          minHeight: '800vh',
+          // Sections define their own heights — no artificial 800vh
         }}
       >
         {/* Section 0 — Hero */}

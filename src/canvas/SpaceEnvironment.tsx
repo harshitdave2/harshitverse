@@ -5,16 +5,19 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useUniverse } from '@/store/universe';
 
-// Mood presets per section [nebulaColor, nebulaOpacity, starBrightness]
+/**
+ * Mood presets — 7 entries matching real sections
+ * nebula: [r,g,b] additive color, opacity: nebula strength, stars: star brightness
+ * ambientColor: hex for ambient fill light shift, ambientIntensity: 0-1
+ */
 const MOODS = [
-  { nebula: [0.01, 0.01, 0.04], opacity: 0.0,  stars: 0.35 }, // 0 Hero — void
-  { nebula: [0.00, 0.08, 0.18], opacity: 0.14, stars: 0.65 }, // 1 AI Core — cyan
-  { nebula: [0.00, 0.10, 0.12], opacity: 0.12, stars: 0.80 }, // 2 Skills — teal
-  { nebula: [0.10, 0.02, 0.22], opacity: 0.18, stars: 1.00 }, // 3 Projects — purple
-  { nebula: [0.18, 0.09, 0.02], opacity: 0.13, stars: 0.72 }, // 4 Research — gold
-  { nebula: [0.01, 0.01, 0.03], opacity: 0.04, stars: 0.22 }, // 5 Terminal — void
-  { nebula: [0.00, 0.07, 0.16], opacity: 0.10, stars: 0.50 }, // 6 AI Chat — cyan soft
-  { nebula: [0.08, 0.02, 0.20], opacity: 0.20, stars: 0.90 }, // 7 Contact — portal
+  { nebula: [0.01, 0.01, 0.05], opacity: 0.0,  stars: 0.30, ambientColor: '#010118', ambientI: 0.06 }, // 0 Hero
+  { nebula: [0.00, 0.08, 0.20], opacity: 0.16, stars: 0.60, ambientColor: '#001833', ambientI: 0.10 }, // 1 AI Core — cyan
+  { nebula: [0.02, 0.08, 0.18], opacity: 0.14, stars: 0.75, ambientColor: '#001B35', ambientI: 0.09 }, // 2 Skills — cool cyan
+  { nebula: [0.12, 0.02, 0.24], opacity: 0.20, stars: 0.95, ambientColor: '#0D0022', ambientI: 0.08 }, // 3 Projects — deep purple
+  { nebula: [0.20, 0.10, 0.02], opacity: 0.16, stars: 0.70, ambientColor: '#1A0C00', ambientI: 0.08 }, // 4 Research — warm gold
+  { nebula: [0.00, 0.04, 0.01], opacity: 0.06, stars: 0.18, ambientColor: '#000802', ambientI: 0.05 }, // 5 Terminal — dark green void
+  { nebula: [0.00, 0.07, 0.18], opacity: 0.12, stars: 0.45, ambientColor: '#001020', ambientI: 0.07 }, // 6 Contact — soft blue
 ];
 
 export default function SpaceEnvironment() {
@@ -104,22 +107,29 @@ export default function SpaceEnvironment() {
 
   // Current mood lerp state (refs — no re-render)
   const currentMood = useRef({ ...MOODS[0] });
+  const ambientRef  = useRef<THREE.AmbientLight>(null);
+  const ptLightRef  = useRef<THREE.PointLight>(null);
+  const targetAmbientColor = useRef(new THREE.Color(MOODS[0].ambientColor));
+  const currentAmbientColor = useRef(new THREE.Color(MOODS[0].ambientColor));
 
   useEffect(() => {
     return useUniverse.subscribe(
       (s) => s.activeSection,
       (section) => {
-        currentMood.current = MOODS[section];
+        const idx = Math.min(section, MOODS.length - 1);
+        currentMood.current = MOODS[idx];
+        targetAmbientColor.current.set(MOODS[idx].ambientColor);
         invalidate();
       }
     );
   }, [invalidate]);
 
   useFrame((_, delta) => {
-    nebulaMat.uniforms.uTime.value += delta * 0.5;
+    nebulaMat.uniforms.uTime.value += delta * 0.4;
 
     const target = currentMood.current;
-    const lf = 1 - Math.pow(0.02, delta);
+    // Slower lerp = more cinematic mood transitions
+    const lf = 1 - Math.pow(0.015, delta);
 
     const nc = nebulaMat.uniforms.uColor.value as THREE.Color;
     nc.r += (target.nebula[0] - nc.r) * lf;
@@ -127,20 +137,31 @@ export default function SpaceEnvironment() {
     nc.b += (target.nebula[2] - nc.b) * lf;
 
     nebulaMat.uniforms.uOpacity.value += (target.opacity - nebulaMat.uniforms.uOpacity.value) * lf;
-    starMat.opacity += (target.stars * 0.9 - starMat.opacity) * lf;
+    starMat.opacity += (target.stars * 0.85 - starMat.opacity) * lf;
+
+    // Lerp ambient color for mood shift
+    currentAmbientColor.current.lerp(targetAmbientColor.current, lf);
+    if (ambientRef.current) {
+      ambientRef.current.color.copy(currentAmbientColor.current);
+      ambientRef.current.intensity += (target.ambientI - ambientRef.current.intensity) * lf;
+    }
   });
 
   return (
     <>
       <points geometry={starGeo} material={starMat} />
-      <mesh material={nebulaMat} position={[0, -5, -40]} rotation={[-0.3, 0, 0]}>
-        <planeGeometry args={[120, 100, 1, 1]} />
+      {/* Main nebula behind content */}
+      <mesh material={nebulaMat} position={[0, -8, -50]} rotation={[-0.25, 0, 0]}>
+        <planeGeometry args={[140, 110, 1, 1]} />
       </mesh>
-      <mesh material={nebulaMat} position={[-25, 8, -30]} rotation={[0.2, 0.5, 0]}>
-        <planeGeometry args={[80, 70, 1, 1]} />
+      {/* Secondary nebula off-center */}
+      <mesh material={nebulaMat} position={[-30, 10, -38]} rotation={[0.15, 0.4, 0]}>
+        <planeGeometry args={[90, 75, 1, 1]} />
       </mesh>
-      <ambientLight intensity={0.06} color="#010118" />
-      <pointLight position={[0, 0, 0]} intensity={0.5} color="#00C8FF" distance={30} />
+      {/* Ambient light — mood-driven color */}
+      <ambientLight ref={ambientRef} intensity={0.06} color="#010118" />
+      {/* Subtle scene fill from orb */}
+      <pointLight ref={ptLightRef} position={[0, 0, 0]} intensity={0.4} color="#00C8FF" distance={25} />
     </>
   );
 }
